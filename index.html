@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYK मॉडल पेपर (Model Paper Generator)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter & Noto Sans Devanagari -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- html2canvas & jsPDF for exact A4 Image and PDF downloads -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+
+        /* Real Model Paper A4 Exact Dimensions & Compact Typography */
+        .a4-paper {
+            width: 210mm;
+            min-height: 297mm;
+            height: 297mm;
+            padding: 10mm 12mm;
+            margin: 0 auto 24px auto;
+            background: white;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
+            color: #000;
+            position: relative;
+            box-sizing: border-box;
+            font-size: 11.5px;
+            line-height: 1.38;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Watermark Layer - Strictly behind all text so readability is never affected */
+        .watermark-layer {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            user-select: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .watermark-text {
+            transform: rotate(-35deg);
+            font-size: 54px;
+            font-weight: 800;
+            color: rgba(0, 0, 0, 0.06);
+            white-space: nowrap;
+            letter-spacing: 4px;
+            text-align: center;
+        }
+
+        .watermark-img {
+            max-width: 65%;
+            max-height: 65%;
+            object-fit: contain;
+            opacity: 0.08;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        /* Force 2-Column MCQ Grid cleanly */
+        .mcq-grid-2 {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            column-gap: 16px;
+            row-gap: 8px;
+        }
+
+        /* Ensure text content always stays strictly above watermark */
+        .paper-content-layer {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            height: 100%;
+        }
+
+        /* Print Specific Styles - Prints each real A4 page separately */
+        @media print {
+            body {
+                background: white;
+                margin: 0;
+                padding: 0;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-container {
+                width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+            }
+            .a4-paper {
+                width: 210mm;
+                height: 297mm;
+                padding: 10mm 12mm;
+                margin: 0 auto !important;
+                box-shadow: none !important;
+                border: none !important;
+                page-break-after: always;
+                break-after: page;
+            }
+            .a4-paper:last-child {
+                page-break-after: auto;
+                break-after: auto;
+            }
+            @page {
+                size: A4;
+                margin: 0;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar (Hidden during print) -->
+    <header class="no-print bg-indigo-700 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="bg-white/20 p-2 rounded-lg">
+                    <i class="fa-solid fa-file-lines text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg leading-tight">SYK मॉडल पेपर</h1>
+                    <p class="text-[11px] text-indigo-100">असली A4 पेज, 2-कॉलम व स्मार्ट वॉटरमार्क</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+                <button id="downloadImgBtn" onclick="downloadImage()" class="bg-amber-500 hover:bg-amber-600 text-white font-semibold px-3 py-2 rounded-lg shadow text-xs sm:text-sm flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-image"></i> Save Image
+                </button>
+                <button id="downloadPdfBtn" onclick="downloadPDF()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-semibold px-3 py-2 rounded-lg shadow text-xs sm:text-sm flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-file-pdf"></i> Download PDF
+                </button>
+                <button onclick="window.print()" class="bg-white/15 hover:bg-white/25 text-white font-semibold px-3 py-2 rounded-lg text-xs sm:text-sm flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-print"></i> Print
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 flex flex-col lg:flex-row gap-5">
+
+        <!-- LEFT PANEL: Controls & Editor (Hidden during print) -->
+        <aside class="no-print w-full lg:w-[390px] flex-shrink-0 space-y-4">
+
+            <!-- Paper Header Details -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
+                <h2 class="font-bold text-slate-800 text-sm flex items-center gap-2 border-b pb-2">
+                    <i class="fa-solid fa-heading text-indigo-600"></i> पेपर हेडिंग सेटिंग्स
+                </h2>
+                <div class="grid grid-cols-1 gap-2.5 text-xs">
+                    <div>
+                        <label class="font-semibold text-slate-600 block mb-1">स्कूल / कोचिंग का नाम</label>
+                        <input id="schoolName" type="text" value="आदर्श उच्च विद्यालय, पटना" oninput="updateHeader()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="font-semibold text-slate-600 block mb-1">परीक्षा का नाम</label>
+                        <input id="examTitle" type="text" value="अध्याय-1 : वास्तविक संख्याएँ (मॉडल पेपर)" oninput="updateHeader()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="font-semibold text-slate-600 block mb-1">कक्षा (Class)</label>
+                            <input id="className" type="text" value="10वीं" oninput="updateHeader()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="font-semibold text-slate-600 block mb-1">विषय (Subject)</label>
+                            <input id="subjectName" type="text" value="गणित (Math)" oninput="updateHeader()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="font-semibold text-slate-600 block mb-1">समय (Time)</label>
+                            <input id="examTime" type="text" value="2 घंटे" oninput="updateHeader()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="font-semibold text-slate-600 block mb-1">MCQ लेआउट</label>
+                            <select id="mcqLayout" onchange="updateHeader()" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold text-indigo-700">
+                                <option value="2" selected>2 कॉलम (दो लाइन)</option>
+                                <option value="auto">ऑटो (प्रश्न की लंबाई के अनुसार)</option>
+                                <option value="1">1 कॉलम (एक लाइन)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="font-semibold text-slate-600 block mb-1">सामान्य निर्देश</label>
+                        <input id="examInstructions" type="text" value="सभी प्रश्न अनिवार्य हैं। प्रत्येक प्रश्न के अंक सामने दिए गए हैं।" oninput="updateHeader()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+
+                    <!-- Watermark Settings (Text + Image) -->
+                    <div class="bg-indigo-50/60 border border-indigo-100 rounded-lg p-2.5 space-y-2">
+                        <div class="font-bold text-indigo-900 flex items-center justify-between">
+                            <span><i class="fa-solid fa-droplet mr-1"></i> वॉटरमार्क (नाम या इमेज)</span>
+                            <button onclick="clearWatermarkImage()" id="removeWmImgBtn" class="hidden text-[10px] text-red-600 hover:underline font-semibold">इमेज हटाएं</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <select id="watermarkType" onchange="updateHeader()" class="border border-slate-300 rounded-lg px-2 py-1 bg-white">
+                                <option value="text">टेक्स्ट (नाम)</option>
+                                <option value="image">इमेज (Logo)</option>
+                                <option value="none">बंद रखें</option>
+                            </select>
+                            <input id="watermarkText" type="text" value="शिव कुमार" placeholder="वॉटरमार्क नाम..." oninput="updateHeader()" class="border border-slate-300 rounded-lg px-2 py-1 bg-white">
+                        </div>
+                        <div id="watermarkImageUploadBox" class="hidden space-y-1.5">
+                            <input id="watermarkImgInput" type="file" accept="image/*" onchange="handleWatermarkImageUpload(event)" class="block w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-[11px] file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer">
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] font-semibold text-slate-600 whitespace-nowrap">हल्कापन (Opacity):</span>
+                            <input id="watermarkOpacity" type="range" min="0.03" max="0.25" step="0.01" value="0.07" oninput="updateHeader()" class="w-full accent-indigo-600 cursor-pointer">
+                            <span id="wmOpacityVal" class="text-[10px] font-bold text-indigo-700 w-7 text-right">7%</span>
+                        </div>
+                        <p class="text-[10px] text-slate-500">वॉटरमार्क हमेशा टेक्स्ट के पीछे रहता है ताकि अक्षर बिल्कुल साफ दिखें।</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-1.5 pt-1">
+                        <label class="flex items-center gap-2 cursor-pointer text-slate-700 font-medium">
+                            <input id="showSectionHeadings" type="checkbox" onchange="updateHeader()" class="rounded text-indigo-600">
+                            खंड (अ/ब/स) हेडिंग दिखाएं
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer text-slate-700 font-medium">
+                            <input id="keepOriginalOrder" type="checkbox" checked onchange="updateHeader()" class="rounded text-indigo-600">
+                            जोड़े गए क्रम में ही प्रश्न रखें (MCQ/Subjective मिक्स)
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add Question Panel (Single & Bulk Tabs) -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
+                <div class="flex border-b border-slate-200">
+                    <button id="tabSingle" onclick="switchAddTab('single')" class="flex-1 pb-2 text-xs font-bold border-b-2 border-indigo-600 text-indigo-600">
+                        + एक प्रश्न जोड़ें
+                    </button>
+                    <button id="tabBulk" onclick="switchAddTab('bulk')" class="flex-1 pb-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-indigo-600">
+                        एक साथ कई (Bulk)
+                    </button>
+                </div>
+
+                <!-- Single Question Form -->
+                <div id="singleAddForm" class="space-y-2.5 text-xs">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="font-semibold text-slate-600 block mb-1">प्रकार</label>
+                            <select id="qType" onchange="toggleOptions()" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 bg-white">
+                                <option value="MCQ">MCQ (वस्तुनिष्ठ)</option>
+                                <option value="SHORT">लघु उत्तरीय (Short)</option>
+                                <option value="LONG">दीर्घ उत्तरीय (Long)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="font-semibold text-slate-600 block mb-1">अंक (Marks)</label>
+                            <input id="qMarks" type="number" value="1" min="1" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="font-semibold text-slate-600 block mb-1">प्रश्न लिखें</label>
+                        <textarea id="qText" rows="2" placeholder="यहाँ अपना प्रश्न लिखें..." class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                    </div>
+                    <div id="mcqOptionsBox" class="grid grid-cols-2 gap-2">
+                        <input id="optA" type="text" placeholder="ऑप्शन (A)" class="border border-slate-300 rounded-lg px-2 py-1.5">
+                        <input id="optB" type="text" placeholder="ऑप्शन (B)" class="border border-slate-300 rounded-lg px-2 py-1.5">
+                        <input id="optC" type="text" placeholder="ऑप्शन (C)" class="border border-slate-300 rounded-lg px-2 py-1.5">
+                        <input id="optD" type="text" placeholder="ऑप्शन (D)" class="border border-slate-300 rounded-lg px-2 py-1.5">
+                    </div>
+                    <div class="flex gap-2">
+                        <button id="saveQuestionBtn" onclick="addSingleQuestion()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 rounded-lg transition">
+                            <i class="fa-solid fa-plus"></i> पेपर में जोड़ें
+                        </button>
+                        <button id="cancelEditBtn" onclick="cancelEdit()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-3 py-2 rounded-lg transition">
+                            रद्द करें
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bulk Question Form -->
+                <div id="bulkAddForm" class="hidden space-y-2.5 text-xs">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="font-semibold text-slate-600 block mb-1">प्रकार</label>
+                            <select id="bulkQType" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 bg-white">
+                                <option value="MCQ">MCQ (वस्तुनिष्ठ)</option>
+                                <option value="SHORT">लघु उत्तरीय (Short)</option>
+                                <option value="LONG">दीर्घ उत्तरीय (Long)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="font-semibold text-slate-600 block mb-1">प्रत्येक के अंक</label>
+                            <input id="bulkQMarks" type="number" value="1" min="1" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5">
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-slate-600 bg-slate-50 p-2 rounded border border-slate-200 leading-relaxed">
+                        <strong>स्मार्ट पहचान (एक लाइन या अलग-अलग लाइन):</strong> आप प्रश्न और उसके ऑप्शन एक लाइन में लिखें या अलग-अलग लाइनों में पेस्ट करें—यह सबको एक ही प्रश्न में जोड़ देगा!
+                        <br><code class="text-indigo-700">1. भारत की राजधानी?<br>(A) दिल्ली (B) मुंबई<br>(C) पटना (D) आगरा</code>
+                    </p>
+                    <textarea id="bulkText" rows="5" placeholder="यहाँ एक साथ कई प्रश्न पेस्ट करें..." class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                    <button onclick="addBulkQuestions()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 rounded-lg transition">
+                        <i class="fa-solid fa-list-check"></i> सभी प्रश्न जोड़ें
+                    </button>
+                </div>
+            </div>
+
+            <!-- Question List & Multi-Delete -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-2.5">
+                <div class="flex items-center justify-between border-b pb-2">
+                    <h2 class="font-bold text-slate-800 text-xs">
+                        जोड़े गए प्रश्न (<span id="qCount">0</span>) | कुल अंक: <span id="sidebarTotalMarks" class="text-indigo-600">0</span>
+                    </h2>
+                    <button id="deleteSelectedBtn" onclick="deleteSelected()" class="hidden bg-red-500 hover:bg-red-600 text-white text-[11px] font-bold px-2.5 py-1 rounded">
+                        चयनित हटाएं (<span id="selectedCount">0</span>)
+                    </button>
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-slate-600">
+                    <label class="flex items-center gap-1.5 cursor-pointer">
+                        <input id="selectAllCheckbox" type="checkbox" onchange="toggleSelectAll(this.checked)" class="rounded text-indigo-600">
+                        सब चुनें
+                    </label>
+                    <button onclick="clearAllQuestions()" class="text-red-500 hover:underline font-semibold">सब हटाएं</button>
+                </div>
+                <div id="questionListEditor" class="space-y-1.5 max-h-60 overflow-y-auto pr-1"></div>
+            </div>
+        </aside>
+
+        <!-- RIGHT PANEL: Live A4 Paper Preview -->
+        <section class="print-container flex-1 overflow-x-auto pb-8">
+            <div id="pagesContainer" class="flex flex-col items-center">
+                <!-- Real A4 pages (Page 1, Page 2, ...) will be auto-generated here -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Toast Message Box -->
+    <div id="toast" class="no-print fixed bottom-5 right-5 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
+
+    <script>
+        // Default Sample Math Chapter 1 Questions
+        const defaultQuestions = [
+            { id: 1, type: 'MCQ', marks: 1, text: 'दो परिमेय संख्याओं के बीच अधिकतम कितनी परिमेय संख्याएँ हो सकती हैं?', optA: '1', optB: '2', optC: '3', optD: 'अनंत' },
+            { id: 2, type: 'MCQ', marks: 1, text: 'निम्न में कौन अभाज्य संख्या है?', optA: '8', optB: '9', optC: '11', optD: '15' },
+            { id: 3, type: 'MCQ', marks: 1, text: 'π (पाई) एक कैसी संख्या है?', optA: 'परिमेय', optB: 'अपरिमेय', optC: 'पूर्णांक', optD: 'प्राकृत' },
+            { id: 4, type: 'MCQ', marks: 1, text: 'सबसे छोटी अभाज्य संख्या कौन-सी है?', optA: '0', optB: '1', optC: '2', optD: '3' },
+            { id: 5, type: 'MCQ', marks: 1, text: 'संख्या 144 के अभाज्य गुणनखंड में 2 का घातांक क्या है?', optA: '2', optB: '3', optC: '4', optD: '5' },
+            { id: 6, type: 'MCQ', marks: 1, text: 'दो लगातार संख्याओं का म.स. (HCF) होता है:', optA: '0', optB: '1', optC: '2', optD: '4' },
+            { id: 7, type: 'SHORT', marks: 2, text: 'यूक्लिड विभाजन एल्गोरिथ्म के प्रयोग से 135 और 225 का HCF ज्ञात करें।' },
+            { id: 8, type: 'SHORT', marks: 2, text: 'अभाज्य गुणनखंड विधि द्वारा 6, 72 और 120 का HCF और LCM ज्ञात करें।' },
+            { id: 9, type: 'LONG', marks: 5, text: 'सिद्ध कीजिए कि √5 एक अपरिमेय संख्या है।' }
+        ];
+
+        let questions = [];
+        let selectedIds = new Set();
+        let editingId = null;
+        let watermarkImageDataUrl = '';
+
+        function loadSavedData() {
+            try {
+                const savedQ = localStorage.getItem('exam_paper_questions_v2');
+                questions = savedQ ? JSON.parse(savedQ) : [...defaultQuestions];
+
+                const fields = ['schoolName', 'examTitle', 'className', 'subjectName', 'examTime', 'watermarkText', 'watermarkType', 'watermarkOpacity', 'examInstructions', 'mcqLayout'];
+                fields.forEach(id => {
+                    const val = localStorage.getItem('exam_paper_v2_' + id);
+                    if (val !== null && document.getElementById(id)) {
+                        document.getElementById(id).value = val;
+                    }
+                });
+
+                const showHeadings = localStorage.getItem('exam_paper_v2_showSectionHeadings');
+                if (showHeadings !== null) document.getElementById('showSectionHeadings').checked = (showHeadings === 'true');
+                const keepOrder = localStorage.getItem('exam_paper_v2_keepOriginalOrder');
+                if (keepOrder !== null) document.getElementById('keepOriginalOrder').checked = (keepOrder === 'true');
+
+                const savedWmImg = localStorage.getItem('exam_paper_v2_wmImage');
+                if (savedWmImg) {
+                    watermarkImageDataUrl = savedWmImg;
+                    document.getElementById('removeWmImgBtn').classList.remove('hidden');
+                }
+            } catch (e) {
+                questions = [...defaultQuestions];
+            }
+            syncWatermarkUI();
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem('exam_paper_questions_v2', JSON.stringify(questions));
+                const fields = ['schoolName', 'examTitle', 'className', 'subjectName', 'examTime', 'watermarkText', 'watermarkType', 'watermarkOpacity', 'examInstructions', 'mcqLayout'];
+                fields.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) localStorage.setItem('exam_paper_v2_' + id, el.value);
+                });
+                localStorage.setItem('exam_paper_v2_showSectionHeadings', document.getElementById('showSectionHeadings').checked);
+                localStorage.setItem('exam_paper_v2_keepOriginalOrder', document.getElementById('keepOriginalOrder').checked);
+                if (watermarkImageDataUrl) {
+                    localStorage.setItem('exam_paper_v2_wmImage', watermarkImageDataUrl);
+                } else {
+                    localStorage.removeItem('exam_paper_v2_wmImage');
+                }
+            } catch (e) {
+                console.warn('Could not save to localStorage');
+            }
+        }
+
+        function syncWatermarkUI() {
+            const type = document.getElementById('watermarkType').value;
+            const opacityVal = parseFloat(document.getElementById('watermarkOpacity').value) || 0.07;
+            document.getElementById('wmOpacityVal').innerText = Math.round(opacityVal * 100) + '%';
+            document.getElementById('watermarkText').classList.toggle('hidden', type !== 'text');
+            document.getElementById('watermarkImageUploadBox').classList.toggle('hidden', type !== 'image');
+        }
+
+        function handleWatermarkImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                watermarkImageDataUrl = e.target.result;
+                document.getElementById('watermarkType').value = 'image';
+                document.getElementById('removeWmImgBtn').classList.remove('hidden');
+                syncWatermarkUI();
+                saveData();
+                renderAll();
+                showToast('वॉटरमार्क इमेज लग गई!');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearWatermarkImage() {
+            watermarkImageDataUrl = '';
+            document.getElementById('watermarkImgInput').value = '';
+            document.getElementById('removeWmImgBtn').classList.add('hidden');
+            saveData();
+            renderAll();
+            showToast('वॉटरमार्क इमेज हटा दी गई!');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => toast.classList.add('opacity-0'), 2500);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function updateHeader() {
+            syncWatermarkUI();
+            saveData();
+            renderAll();
+        }
+
+        function switchAddTab(tab) {
+            const isSingle = tab === 'single';
+            document.getElementById('singleAddForm').classList.toggle('hidden', !isSingle);
+            document.getElementById('bulkAddForm').classList.toggle('hidden', isSingle);
+            document.getElementById('tabSingle').className = isSingle
+                ? 'flex-1 pb-2 text-xs font-bold border-b-2 border-indigo-600 text-indigo-600'
+                : 'flex-1 pb-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-indigo-600';
+            document.getElementById('tabBulk').className = !isSingle
+                ? 'flex-1 pb-2 text-xs font-bold border-b-2 border-indigo-600 text-indigo-600'
+                : 'flex-1 pb-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-indigo-600';
+        }
+
+        function toggleOptions() {
+            const type = document.getElementById('qType').value;
+            document.getElementById('mcqOptionsBox').classList.toggle('hidden', type !== 'MCQ');
+        }
+
+        function addSingleQuestion() {
+            const type = document.getElementById('qType').value;
+            const marks = parseInt(document.getElementById('qMarks').value) || 1;
+            const text = document.getElementById('qText').value.trim();
+            if (!text) {
+                showToast('कृपया प्रश्न लिखें!');
+                return;
+            }
+
+            const qData = { type, marks, text };
+            if (type === 'MCQ') {
+                qData.optA = document.getElementById('optA').value.trim() || '-';
+                qData.optB = document.getElementById('optB').value.trim() || '-';
+                qData.optC = document.getElementById('optC').value.trim() || '-';
+                qData.optD = document.getElementById('optD').value.trim() || '-';
+            }
+
+            if (editingId !== null) {
+                const idx = questions.findIndex(q => q.id === editingId);
+                if (idx !== -1) {
+                    questions[idx] = { ...questions[idx], ...qData };
+                }
+                cancelEdit();
+                showToast('प्रश्न अपडेट हो गया!');
+            } else {
+                questions.push({ id: Date.now(), ...qData });
+                document.getElementById('qText').value = '';
+                document.getElementById('optA').value = '';
+                document.getElementById('optB').value = '';
+                document.getElementById('optC').value = '';
+                document.getElementById('optD').value = '';
+                showToast('प्रश्न जुड़ गया!');
+            }
+
+            saveData();
+            renderAll();
+        }
+
+        function editQuestion(id) {
+            const q = questions.find(item => item.id === id);
+            if (!q) return;
+            editingId = id;
+            switchAddTab('single');
+            document.getElementById('qType').value = q.type;
+            document.getElementById('qMarks').value = q.marks;
+            document.getElementById('qText').value = q.text;
+            toggleOptions();
+            if (q.type === 'MCQ') {
+                document.getElementById('optA').value = q.optA || '';
+                document.getElementById('optB').value = q.optB || '';
+                document.getElementById('optC').value = q.optC || '';
+                document.getElementById('optD').value = q.optD || '';
+            }
+            document.getElementById('saveQuestionBtn').innerHTML = '<i class="fa-solid fa-check"></i> बदलाव सेव करें';
+            document.getElementById('cancelEditBtn').classList.remove('hidden');
+            showToast('अब आप ऊपर से प्रश्न एडिट कर सकते हैं।');
+        }
+
+        function cancelEdit() {
+            editingId = null;
+            document.getElementById('qText').value = '';
+            document.getElementById('optA').value = '';
+            document.getElementById('optB').value = '';
+            document.getElementById('optC').value = '';
+            document.getElementById('optD').value = '';
+            document.getElementById('saveQuestionBtn').innerHTML = '<i class="fa-solid fa-plus"></i> पेपर में जोड़ें';
+            document.getElementById('cancelEditBtn').classList.add('hidden');
+        }
+
+        // Smart Bulk Question & Option Parser (supports single-line & multi-line, English A/B/C/D and Hindi क/ख/ग/घ)
+        function addBulkQuestions() {
+            const type = document.getElementById('bulkQType').value;
+            const marks = parseInt(document.getElementById('bulkQMarks').value) || 1;
+            const raw = document.getElementById('bulkText').value.trim();
+            if (!raw) {
+                showToast('कृपया पहले प्रश्न पेस्ट करें!');
+                return;
+            }
+
+            const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            let added = 0;
+
+            if (type === 'MCQ') {
+                // Helper: extract question text and A/B/C/D (or क/ख/ग/घ) options from a combined text block
+                function parseMcqBlock(blockText) {
+                    let clean = blockText.replace(/^(Q\s*\d+|प्र\.?\s*\d+|\d+)[\.\)\-\s:]+/i, '').trim();
+                    // Normalize multiple spaces/newlines to single space
+                    clean = clean.replace(/\s+/g, ' ');
+                    // Match (A)...(B)...(C)...(D)... or A)...B)... or (क)...(ख)...(ग)...(घ)...
+                    const engMatch = clean.match(/^(.*?)\s*(?:\(A\)|A\)|A\.)\s*(.*?)\s*(?:\(B\)|B\)|B\.)\s*(.*?)\s*(?:\(C\)|C\)|C\.)\s*(.*?)\s*(?:\(D\)|D\)|D\.)\s*(.*)$/i);
+                    const hindiMatch = clean.match(/^(.*?)\s*(?:\(क\)|क\)|क\.)\s*(.*?)\s*(?:\(ख\)|ख\)|ख\.)\s*(.*?)\s*(?:\(ग\)|ग\)|ग\.)\s*(.*?)\s*(?:\(घ\)|घ\)|घ\.)\s*(.*)$/);
+                    const match = engMatch || hindiMatch;
+
+                    if (match) {
+                        return {
+                            id: Date.now() + Math.floor(Math.random() * 10000) + added,
+                            type: 'MCQ',
+                            marks,
+                            text: match[1].trim(),
+                            optA: match[2].trim() || '-',
+                            optB: match[3].trim() || '-',
+                            optC: match[4].trim() || '-',
+                            optD: match[5].trim() || '-'
+                        };
+                    }
+                    return {
+                        id: Date.now() + Math.floor(Math.random() * 10000) + added,
+                        type: 'MCQ',
+                        marks,
+                        text: clean,
+                        optA: '-', optB: '-', optC: '-', optD: '-'
+                    };
+                }
+
+                // Group lines that belong to the same question (e.g., question line followed by option lines)
+                const isOptionStart = (line) => /^(\(A\)|A\)|A\.|\(B\)|B\)|B\.|\(C\)|C\)|C\.|\(D\)|D\)|D\.|\(क\)|क\)|क\.|\(ख\)|ख\)|ख\.|\(ग\)|ग\)|ग\.|\(घ\)|घ\)|घ\.)/i.test(line);
+                const isQuestionStart = (line) => /^(Q\s*\d+|प्र\.?\s*\d+|\d+)[\.\)\-\s:]+/i.test(line);
+
+                let blocks = [];
+                let currentBlock = '';
+
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i];
+
+                    // Skip pure answer lines like "उत्तर: (A)" or "Ans: B" so they don't become separate questions
+                    if (/^(उत्तर|Ans|Answer|सही उत्तर)\s*[:\-]/i.test(line)) {
+                        continue;
+                    }
+
+                    if (!currentBlock) {
+                        currentBlock = line;
+                    } else if (isOptionStart(line)) {
+                        // Append option line to current question
+                        currentBlock += ' ' + line;
+                    } else if (isQuestionStart(line)) {
+                        // New numbered question starts -> save previous block
+                        blocks.push(currentBlock);
+                        currentBlock = line;
+                    } else {
+                        // Check if currentBlock already has option D/घ (complete MCQ)
+                        const hasAllOptions = /(\(D\)|D\)|D\.|\(घ\)|घ\)|घ\.)/i.test(currentBlock);
+                        if (hasAllOptions) {
+                            blocks.push(currentBlock);
+                            currentBlock = line;
+                        } else {
+                            // Continuation of the same question text
+                            currentBlock += ' ' + line;
+                        }
+                    }
+                }
+                if (currentBlock) blocks.push(currentBlock);
+
+                blocks.forEach((blk) => {
+                    questions.push(parseMcqBlock(blk));
+                    added++;
+                });
+            } else {
+                // For SHORT / LONG questions: each non-empty line is one question
+                lines.forEach((line, idx) => {
+                    let clean = line.replace(/^(Q\s*\d+|प्र\.?\s*\d+|\d+)[\.\)\-\s:]+/i, '').trim();
+                    questions.push({ id: Date.now() + idx, type, marks, text: clean });
+                    added++;
+                });
+            }
+
+            document.getElementById('bulkText').value = '';
+            saveData();
+            renderAll();
+            showToast(`${added} प्रश्न सही से जुड़ गए!`);
+        }
+
+        function deleteQuestion(id) {
+            if (editingId === id) cancelEdit();
+            questions = questions.filter(q => q.id !== id);
+            selectedIds.delete(id);
+            saveData();
+            renderAll();
+        }
+
+        function toggleSelectQuestion(id, checked) {
+            if (checked) selectedIds.add(id);
+            else selectedIds.delete(id);
+            updateMultiDeleteUI();
+        }
+
+        function toggleSelectAll(checked) {
+            selectedIds.clear();
+            if (checked) questions.forEach(q => selectedIds.add(q.id));
+            renderAll();
+        }
+
+        function deleteSelected() {
+            if (selectedIds.size === 0) return;
+            questions = questions.filter(q => !selectedIds.has(q.id));
+            selectedIds.clear();
+            document.getElementById('selectAllCheckbox').checked = false;
+            saveData();
+            renderAll();
+            showToast('चयनित प्रश्न हटा दिए गए!');
+        }
+
+        function clearAllQuestions() {
+            questions = [];
+            selectedIds.clear();
+            cancelEdit();
+            document.getElementById('selectAllCheckbox').checked = false;
+            saveData();
+            renderAll();
+            showToast('सभी प्रश्न हटा दिए गए!');
+        }
+
+        function updateMultiDeleteUI() {
+            const btn = document.getElementById('deleteSelectedBtn');
+            const count = document.getElementById('selectedCount');
+            count.innerText = selectedIds.size;
+            btn.classList.toggle('hidden', selectedIds.size === 0);
+        }
+
+        // Helper to create a real A4 page element (210mm x 297mm)
+        function createA4PageElement(pageNum, totalMarks) {
+            const schoolName = document.getElementById('schoolName').value || 'स्कूल का नाम';
+            const examTitle = document.getElementById('examTitle').value || 'परीक्षा का नाम';
+            const className = document.getElementById('className').value || '-';
+            const subjectName = document.getElementById('subjectName').value || '-';
+            const examTime = document.getElementById('examTime').value || '-';
+            const instructions = document.getElementById('examInstructions').value || '-';
+
+            const wmType = document.getElementById('watermarkType').value;
+            const wmText = document.getElementById('watermarkText').value || '';
+            const wmOpacity = parseFloat(document.getElementById('watermarkOpacity').value) || 0.07;
+
+            const page = document.createElement('div');
+            page.className = 'a4-paper';
+
+            // Watermark Layer (Strictly z-index: 0, behind text)
+            if (wmType !== 'none') {
+                const wmLayer = document.createElement('div');
+                wmLayer.className = 'watermark-layer';
+                if (wmType === 'image' && watermarkImageDataUrl) {
+                    const img = document.createElement('img');
+                    img.src = watermarkImageDataUrl;
+                    img.className = 'watermark-img';
+                    img.style.opacity = wmOpacity;
+                    wmLayer.appendChild(img);
+                } else if (wmType === 'text' && wmText.trim()) {
+                    const txt = document.createElement('div');
+                    txt.className = 'watermark-text';
+                    txt.style.color = `rgba(0, 0, 0, ${wmOpacity})`;
+                    txt.innerText = wmText;
+                    wmLayer.appendChild(txt);
+                }
+                page.appendChild(wmLayer);
+            }
+
+            const inner = document.createElement('div');
+            inner.className = 'paper-content-layer';
+
+            if (pageNum === 1) {
+                inner.innerHTML = `
+                    <div class="text-center border-b-[1.5px] border-black pb-2 mb-2.5">
+                        <h1 class="text-[17px] font-bold uppercase tracking-wide leading-tight">${escapeHtml(schoolName)}</h1>
+                        <h2 class="text-[13px] font-semibold mt-0.5 leading-tight">${escapeHtml(examTitle)}</h2>
+                        <div class="flex flex-wrap justify-between items-center text-[11px] font-semibold mt-2 pt-1.5 border-t border-black">
+                            <div>कक्षा: <span>${escapeHtml(className)}</span></div>
+                            <div>विषय: <span>${escapeHtml(subjectName)}</span></div>
+                        </div>
+                        <div class="flex justify-between items-center text-[11px] font-semibold mt-0.5">
+                            <div>समय: <span>${escapeHtml(examTime)}</span></div>
+                            <div>पूर्णांक (Total Marks): <span class="total-marks-span">${totalMarks}</span></div>
+                        </div>
+                    </div>
+                    <div class="text-[10.5px] italic border-b border-dashed border-gray-500 pb-1.5 mb-3">
+                        <strong>सामान्य निर्देश:</strong> <span>${escapeHtml(instructions)}</span>
+                    </div>
+                `;
+            } else {
+                inner.innerHTML = `
+                    <div class="flex justify-between items-center text-[10.5px] font-semibold border-b border-black pb-1 mb-3 text-gray-700">
+                        <div>${escapeHtml(schoolName)} — ${escapeHtml(subjectName)}</div>
+                        <div>पृष्ठ (Page) ${pageNum}</div>
+                    </div>
+                `;
+            }
+
+            const body = document.createElement('div');
+            body.className = 'page-body flex-1 space-y-2.5 text-[11.5px] leading-[1.38]';
+            inner.appendChild(body);
+
+            const footer = document.createElement('div');
+            footer.className = 'page-footer mt-auto pt-2 border-t border-gray-300 flex justify-between items-center text-[10px] text-gray-500 font-medium';
+            footer.innerHTML = `
+                <span class="footer-note"></span>
+                <span class="flex items-center gap-2">
+                    <span class="text-[7px] text-gray-400 tracking-wide">SYK मॉडल पेपर</span>
+                    <span>पृष्ठ ${pageNum}</span>
+                </span>
+            `;
+            inner.appendChild(footer);
+
+            page.appendChild(inner);
+            return { page, body, footer };
+        }
+
+        // Render both Real Paginated A4 Preview and Sidebar Editor List
+        function renderAll() {
+            const pagesContainer = document.getElementById('pagesContainer');
+            const editorList = document.getElementById('questionListEditor');
+
+            pagesContainer.innerHTML = '';
+            editorList.innerHTML = '';
+
+            let totalMarks = questions.reduce((sum, q) => sum + (parseInt(q.marks) || 0), 0);
+            let globalQNum = 1;
+            const mcqCols = document.getElementById('mcqLayout') ? document.getElementById('mcqLayout').value : '2';
+
+            let pageIndex = 1;
+            let current = createA4PageElement(pageIndex, totalMarks);
+            pagesContainer.appendChild(current.page);
+
+            if (questions.length === 0) {
+                current.body.innerHTML = `<div class="text-center text-gray-400 py-10 italic">अभी कोई प्रश्न नहीं जोड़ा गया है। बाईं ओर से प्रश्न जोड़ें।</div>`;
+                editorList.innerHTML = `<div class="text-center text-slate-400 py-4 text-xs">लिस्ट खाली है</div>`;
+                document.getElementById('sidebarTotalMarks').innerText = 0;
+                document.getElementById('qCount').innerText = 0;
+                updateMultiDeleteUI();
+                return;
+            }
+
+            function isOverflowing(pageEl) {
+                return pageEl.scrollHeight > pageEl.clientHeight + 2;
+            }
+
+            function startNewPage() {
+                pageIndex++;
+                current = createA4PageElement(pageIndex, totalMarks);
+                pagesContainer.appendChild(current.page);
+            }
+
+            const mcqs = questions.filter(q => q.type === 'MCQ');
+            const shorts = questions.filter(q => q.type === 'SHORT');
+            const longs = questions.filter(q => q.type === 'LONG');
+            const showHeadings = document.getElementById('showSectionHeadings').checked;
+            const keepOrder = document.getElementById('keepOriginalOrder').checked;
+
+            function renderSection(title, list, isMcqSection = false) {
+                if (list.length === 0) return;
+
+                let useGrid = isMcqSection || (mcqCols === '2');
+
+                function makeSectionHeading(text) {
+                    const h = document.createElement('h3');
+                    h.className = 'font-bold text-[12px] border-b border-black inline-block mb-1.5 pb-0.5 mt-1';
+                    h.innerText = text;
+                    return h;
+                }
+
+                function makeListContainer(asGrid) {
+                    const div = document.createElement('div');
+                    div.className = asGrid ? 'mcq-grid-2' : 'space-y-2';
+                    return div;
+                }
+
+                let headingEl = null;
+                if (showHeadings) {
+                    headingEl = makeSectionHeading(title);
+                    current.body.appendChild(headingEl);
+                }
+
+                let currentContainerIsGrid = false;
+                let listContainer = null;
+
+                list.forEach(q => {
+                    const wantGrid = (q.type === 'MCQ') && (mcqCols === '2' || (mcqCols === 'auto' && (q.text || '').length <= 80));
+
+                    if (!listContainer || currentContainerIsGrid !== wantGrid) {
+                        currentContainerIsGrid = wantGrid;
+                        listContainer = makeListContainer(wantGrid);
+                        current.body.appendChild(listContainer);
+                    }
+
+                    const qDiv = document.createElement('div');
+                    qDiv.className = 'break-inside-avoid';
+                    qDiv.style.breakInside = 'avoid';
+                    qDiv.style.pageBreakInside = 'avoid';
+                    qDiv.style.width = '100%';
+
+                    let html = `
+                        <div class="flex justify-between items-start gap-1.5">
+                            <div class="flex-1 leading-snug">
+                                <span class="font-bold mr-1">${globalQNum}.</span> ${escapeHtml(q.text)}
+                            </div>
+                            <div class="font-bold text-[10px] whitespace-nowrap">[${q.marks}]</div>
+                        </div>
+                    `;
+
+                    if (q.type === 'MCQ') {
+                        let optGrid = 'grid-cols-2 gap-x-2 gap-y-0.5';
+                        if (!wantGrid && mcqCols === '1') {
+                            optGrid = 'grid-cols-4 gap-1';
+                        } else if (!wantGrid && mcqCols === 'auto') {
+                            const maxOptLen = Math.max(
+                                (q.optA || '').length,
+                                (q.optB || '').length,
+                                (q.optC || '').length,
+                                (q.optD || '').length
+                            );
+                            optGrid = (maxOptLen > 18) ? 'grid-cols-2 gap-x-2 gap-y-0.5' : 'grid-cols-4 gap-1';
+                        }
+                        html += `
+                            <div class="grid ${optGrid} pl-4 mt-0.5 text-[10.5px]">
+                                <div><span class="font-semibold">(A)</span> ${escapeHtml(q.optA)}</div>
+                                <div><span class="font-semibold">(B)</span> ${escapeHtml(q.optB)}</div>
+                                <div><span class="font-semibold">(C)</span> ${escapeHtml(q.optC)}</div>
+                                <div><span class="font-semibold">(D)</span> ${escapeHtml(q.optD)}</div>
+                            </div>
+                        `;
+                    }
+
+                    qDiv.innerHTML = html;
+                    listContainer.appendChild(qDiv);
+
+                    if (isOverflowing(current.page)) {
+                        listContainer.removeChild(qDiv);
+                        if (listContainer.children.length === 0) {
+                            current.body.removeChild(listContainer);
+                        }
+                        startNewPage();
+                        if (showHeadings) {
+                            const contHeading = makeSectionHeading(title + ' (जारी...)');
+                            current.body.appendChild(contHeading);
+                        }
+                        currentContainerIsGrid = wantGrid;
+                        listContainer = makeListContainer(wantGrid);
+                        current.body.appendChild(listContainer);
+                        listContainer.appendChild(qDiv);
+                    }
+
+                    const isChecked = selectedIds.has(q.id) ? 'checked' : '';
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2 text-xs';
+                    itemDiv.innerHTML = `
+                        <input type="checkbox" ${isChecked} onchange="toggleSelectQuestion(${q.id}, this.checked)" class="rounded text-indigo-600 focus:ring-indigo-500 flex-shrink-0 cursor-pointer">
+                        <div class="truncate flex-1" title="${escapeHtml(q.text)}">
+                            <span class="font-bold text-indigo-700">${globalQNum}.</span>
+                            <span class="px-1.5 py-0.5 rounded bg-slate-200 text-[10px] font-semibold mr-1">${q.type}</span>
+                            ${escapeHtml(q.text)}
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="font-bold text-slate-600">${q.marks}M</span>
+                            <button onclick="editQuestion(${q.id})" class="text-indigo-500 hover:text-indigo-700 p-1" title="एडिट करें">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button onclick="deleteQuestion(${q.id})" class="text-red-500 hover:text-red-700 p-1" title="हटाएं">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    `;
+                    editorList.appendChild(itemDiv);
+
+                    globalQNum++;
+                });
+            }
+
+            if (keepOrder) {
+                renderSection('सभी प्रश्न', questions, mcqCols === '2');
+            } else {
+                renderSection('खंड (अ) : वस्तुनिष्ठ प्रश्न (Objective Questions)', mcqs, mcqCols === '2');
+                renderSection('खंड (ब) : लघु उत्तरीय प्रश्न (Short Answer Questions)', shorts, false);
+                renderSection('खंड (स) : दीर्घ उत्तरीय प्रश्न (Long Answer Questions)', longs, false);
+            }
+
+            const allFooters = pagesContainer.querySelectorAll('.footer-note');
+            if (allFooters.length > 0) {
+                allFooters[allFooters.length - 1].innerText = '*** शुभकामनाएँ (Best of Luck) ***';
+            }
+
+            document.getElementById('sidebarTotalMarks').innerText = totalMarks;
+            document.getElementById('qCount').innerText = questions.length;
+            updateMultiDeleteUI();
+        }
+
+        async function downloadImage() {
+            const btn = document.getElementById('downloadImgBtn');
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            btn.disabled = true;
+
+            const pages = document.querySelectorAll('#pagesContainer .a4-paper');
+            const subject = (document.getElementById('subjectName').value || 'Exam_Paper').trim().replace(/\s+/g, '_');
+
+            try {
+                for (let i = 0; i < pages.length; i++) {
+                    const canvas = await html2canvas(pages[i], {
+                        scale: 2.5,
+                        useCORS: true,
+                        backgroundColor: '#ffffff',
+                        windowWidth: 1200,
+                        scrollY: 0,
+                        logging: false
+                    });
+                    const imgData = canvas.toDataURL('image/png');
+                    const link = document.createElement('a');
+                    link.download = `SYK_Model_Paper_${subject}_Page_${i + 1}.png`;
+                    link.href = imgData;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+
+                    // ब्राउज़र मल्टी-डाउनलोड ब्लॉक न करे, इसलिए हर पेज के बीच हल्का सा इंतज़ार
+                    if (i < pages.length - 1) {
+                        await new Promise(resolve => setTimeout(resolve, 500));
+                    }
+                }
+                showToast(`${pages.length} A4 इमेज सेव हो गईं!`);
+            } catch (err) {
+                console.error(err);
+                showToast('तस्वीर सेव करने में दिक्कत आई।');
+            } finally {
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+            }
+        }
+
+        async function downloadPDF() {
+            const btn = document.getElementById('downloadPdfBtn');
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> बन रहा है...';
+            btn.disabled = true;
+
+            const pages = document.querySelectorAll('#pagesContainer .a4-paper');
+            const subject = (document.getElementById('subjectName').value || 'Exam_Paper').trim().replace(/\s+/g, '_');
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+
+                for (let i = 0; i < pages.length; i++) {
+                    const canvas = await html2canvas(pages[i], {
+                        scale: 2.5,
+                        useCORS: true,
+                        backgroundColor: '#ffffff',
+                        windowWidth: 1200,
+                        scrollY: 0,
+                        logging: false
+                    });
+                    const imgData = canvas.toDataURL('image/jpeg', 0.98);
+                    if (i > 0) pdf.addPage();
+                    pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
+                }
+
+                pdf.save(`SYK_Model_Paper_${subject}_A4.pdf`);
+                showToast(`A4 PDF (${pages.length} पेज) डाउनलोड हो गया!`);
+            } catch (err) {
+                console.error(err);
+                showToast('सीधे डाउनलोड में दिक्कत आई, अब प्रिंट विंडो खुल रही है...');
+                window.print();
+            } finally {
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+            }
+        }
+
+        window.onload = function() {
+            loadSavedData();
+            renderAll();
+        };
+    </script>
+</body>
+</html>
